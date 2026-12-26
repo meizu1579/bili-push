@@ -1,0 +1,35 @@
+name: bili-push
+on:
+  schedule:
+    # UTC 23:00-16:59 = 北京时间 07:00-24:59，每 20 分钟一次
+    - cron: "*/20 23,0-16 * * *"
+  workflow_dispatch:
+concurrency:
+  group: bili-push
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bili_push_state.json
+          key: bili-state-${{ github.run_id }}
+          restore-keys: bili-state-
+      - name: write config
+        env:
+          BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          cfg = {"cookie": os.environ["BILI_COOKIE"], "interval": 300,
+                 "channel": "ntfy", "ntfy_server": "https://ntfy.sh",
+                 "ntfy_topic": os.environ["NTFY_TOPIC"],
+                 "check_dynamic": True, "check_unread": True}
+          json.dump(cfg, open(os.path.expanduser("~/bili_push.json"), "w"))
+          EOF
+      - name: check and push
+        run: python3 bili_push.py --once
