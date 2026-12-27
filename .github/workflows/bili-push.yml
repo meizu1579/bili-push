@@ -9,7 +9,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -22,13 +22,18 @@ jobs:
           BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          python3 - <<'EOF'
+          python3 - <<'EOF2'
           import json, os
           cfg = {"cookie": os.environ["BILI_COOKIE"], "interval": 300,
                  "channel": "ntfy", "ntfy_server": "https://ntfy.sh",
                  "ntfy_topic": os.environ["NTFY_TOPIC"],
                  "check_dynamic": True, "check_unread": True}
           json.dump(cfg, open(os.path.expanduser("~/bili_push.json"), "w"))
-          EOF
-      - name: check and push
-        run: python3 bili_push.py --once
+          EOF2
+      - name: check loop (about every minute)
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "== round $i"
+            python3 bili_push.py --once
+            if [ $i -lt 5 ]; then sleep 55; fi
+          done
