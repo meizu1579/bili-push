@@ -1,8 +1,7 @@
 name: bili-push
 on:
   schedule:
-    # UTC 23:00-16:59 = 北京时间 07:00-24:59，每 20 分钟一次
-    - cron: "*/20 23,0-16 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 concurrency:
   group: bili-push
